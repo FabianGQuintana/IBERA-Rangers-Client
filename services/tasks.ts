@@ -1,12 +1,41 @@
 import { ApiError, apiFetch, OfflineError } from "@/lib/api/client";
-import { pendingTaskChangesStore, tasksCacheStore } from "@/lib/storage/tasks-store";
+import { pendingTaskChangesStore, taskReportsStore, tasksCacheStore } from "@/lib/storage/tasks-store";
+import type { ServerReport } from "@/types/report";
 import type { PendingTaskChange, RangerTask, TaskStatus } from "@/types/task";
 
 /** Downloads the tasks assigned to the logged-in user (GET /api/tasks/mine) and keeps them on the phone. */
 export async function fetchMyTasks(userId: string): Promise<RangerTask[]> {
   const items = await apiFetch<RangerTask[]>("/api/tasks/mine");
   tasksCacheStore.write({ userId, items, fetchedAt: new Date().toISOString() });
+  await downloadTaskReports(items);
   return items;
+}
+
+/**
+ * Keeps on the phone the reports behind the pending tasks (notes, location, photo URL), so the ranger can
+ * read them in the field without signal. Reports of finished tasks are forgotten. Failures are ignored:
+ * the detail screen tries again when it opens.
+ */
+async function downloadTaskReports(tasks: RangerTask[]) {
+  const wanted = new Set(tasks.filter((t) => t.reportId && t.status === "Pending").map((t) => t.reportId!));
+  const known = taskReportsStore.read();
+  const next: Record<string, ServerReport> = {};
+  for (const id of wanted) {
+    if (known[id]) next[id] = known[id];
+    else {
+      try {
+        next[id] = await fetchTaskReport(id, false);
+      } catch {}
+    }
+  }
+  taskReportsStore.write(next);
+}
+
+/** GET /api/reports/{id}. The API lets a ranger read the reports behind the tasks assigned to them. */
+export async function fetchTaskReport(reportId: string, save = true): Promise<ServerReport> {
+  const report = await apiFetch<ServerReport>(`/api/reports/${reportId}`);
+  if (save) taskReportsStore.write({ ...taskReportsStore.read(), [reportId]: report });
+  return report;
 }
 
 /**

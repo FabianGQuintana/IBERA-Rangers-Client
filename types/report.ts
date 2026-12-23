@@ -35,3 +35,22 @@ export type SyncReportsResult = {
   alreadySynced: number;
   items: { clientId: string; reportId: string; created: boolean }[];
 };
+
+/** A report as the server returns it (IberaReclamos.Application.DTOs.Report.ReportResponseDTO). */
+export type ServerReport = {
+  id: string;
+  clientId: string | null;
+  latitude: number;
+  longitude: number;
+  notes: string | null;
+  captureDate: string;
+  syncDate: string | null;
+  status: "Pending" | "Done" | "Canceled";
+  /** Absolute URL (Cloudflare R2) or "/uploads/..." (API disk, forwarded by Next) */
+  photoUrl: string | null;
+  reportCategoryId: string;
+  category: string;
+  severityLevel: string;
+  reportedById: string;
+  reportedBy: string;
+};

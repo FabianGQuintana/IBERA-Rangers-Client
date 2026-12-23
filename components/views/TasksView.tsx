@@ -6,6 +6,7 @@ import { ErrorBox } from "@/components/ui/ErrorBox";
 import { Screen } from "@/components/ui/Screen";
 import { Spinner } from "@/components/ui/Spinner";
 import { LoginView } from "@/components/views/LoginView";
+import { TaskReportView } from "@/components/views/TaskReportView";
 import { useOnline } from "@/hooks/useOnline";
 import { useSession } from "@/hooks/useSession";
 import { useTasks } from "@/hooks/useTasks";
@@ -24,6 +25,7 @@ export function TasksView({ userId, onDone }: Props) {
   const { tasks, fetchedAt, unsent, loading, error, refresh, setStatus } = useTasks(userId);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [showFinished, setShowFinished] = useState(false);
+  const [openReport, setOpenReport] = useState<RangerTask | null>(null);
   const autoRefreshed = useRef(false);
 
   // Fresh list every time the screen opens with signal and a valid session
@@ -46,6 +48,10 @@ export function TasksView({ userId, onDone }: Props) {
         onCancel={() => setNeedsLogin(false)}
       />
     );
+  }
+
+  if (openReport?.reportId) {
+    return <TaskReportView reportId={openReport.reportId} taskName={openReport.name} onBack={() => setOpenReport(null)} />;
   }
 
   const pending = sortPending(tasks?.filter((t) => t.status === "Pending") ?? []);
@@ -89,7 +95,7 @@ export function TasksView({ userId, onDone }: Props) {
           </p>
           <ul className="flex flex-col gap-4">
             {pending.map((t) => (
-              <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} />
+              <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
             ))}
           </ul>
         </>
@@ -109,7 +115,7 @@ export function TasksView({ userId, onDone }: Props) {
           {showFinished ? (
             <ul className="flex flex-col gap-4">
               {finished.map((t) => (
-                <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} />
+                <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
               ))}
             </ul>
           ) : null}
@@ -123,10 +129,12 @@ function TaskCard({
   task,
   unsent,
   onChange,
+  onOpenReport,
 }: {
   task: RangerTask;
   unsent: boolean;
   onChange: (id: string, status: TaskStatus) => void;
+  onOpenReport: (task: RangerTask) => void;
 }) {
   const [confirmUndo, setConfirmUndo] = useState(false);
   const due = dueInfo(task.dueDate);
@@ -154,8 +162,17 @@ function TaskCard({
           <span>Sin fecha límite</span>
         )}
         {task.assignedBy ? <span>👤 La asignó {task.assignedBy}</span> : null}
-        {task.reportId ? <span>📍 Viene de un reporte</span> : null}
       </p>
+
+      {task.reportId ? (
+        <button
+          type="button"
+          onClick={() => onOpenReport(task)}
+          className="min-h-14 self-start rounded-xl border-[3px] border-sync px-4 text-lg font-bold text-sync active:bg-page"
+        >
+          <span aria-hidden="true">📍 </span>Ver el reporte: foto y ubicación
+        </button>
+      ) : null}
 
       {task.status === "Canceled" ? <p className="text-lg font-bold text-mute">El administrador canceló esta tarea.</p> : null}
       {unsent ? <p className="text-lg font-bold text-warn">📤 Cambio sin enviar (se envía solo con señal)</p> : null}
