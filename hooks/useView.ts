@@ -2,9 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-export type View = "home" | "new-report" | "sync" | "tasks";
+export type View = "home" | "new-report" | "sync" | "tasks" | "assign-task" | "team-tasks";
 
-const VIEWS: View[] = ["home", "new-report", "sync", "tasks"];
+const VIEWS: View[] = ["home", "new-report", "sync", "tasks", "assign-task", "team-tasks"];
 
 // true when the current screen was opened from the dashboard (so "back" returns to it)
 let openedInApp = false;

@@ -6,6 +6,9 @@ import { LoginView } from "@/components/views/LoginView";
 import { NewReportView } from "@/components/views/NewReportView";
 import { SyncView } from "@/components/views/SyncView";
 import { TasksView } from "@/components/views/TasksView";
+import { AdminDashboardView } from "@/components/views/AdminDashboardView";
+import { AssignTaskView } from "@/components/views/AssignTaskView";
+import { TeamTasksView } from "@/components/views/TeamTasksView";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useOnline } from "@/hooks/useOnline";
 import { usePendingReports } from "@/hooks/usePendingReports";
@@ -43,6 +46,14 @@ export function RangerApp() {
   if (!session) return <LoginView />;
 
   if (view === "new-report") return <NewReportView onDone={() => go("home")} />;
+
+  // Admins do not get tasks nor send field reports (the API only accepts those from rangers and helpers):
+  // their app is for assigning and following up the team's tasks.
+  if (session.user.role === "Admin") {
+    if (view === "assign-task") return <AssignTaskView onDone={() => go("home")} />;
+    if (view === "team-tasks") return <TeamTasksView onAssign={() => go("assign-task")} onDone={() => go("home")} />;
+    return <AdminDashboardView user={session.user} onAssign={() => go("assign-task")} onTeamTasks={() => go("team-tasks")} onLogout={clearSession} />;
+  }
 
   if (view === "tasks") return <TasksView userId={session.user.id} onDone={() => go("home")} />;
 

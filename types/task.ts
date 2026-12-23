@@ -35,3 +35,23 @@ export type PendingTaskChange = {
   status: TaskStatus;
   changedAt: string;
 };
+
+/** Body of POST /api/tasks (IberaReclamos.Application.DTOs.Task.CreateTaskDTO). Admin only. */
+export type CreateTaskRequest = {
+  name: string;
+  description?: string;
+  assignedToId: string;
+  reportId?: string;
+  /** ISO date (UTC), must be in the future */
+  dueDate?: string;
+};
+
+/** A staff member as GET /api/users returns it (only the fields the app uses). */
+export type StaffMember = {
+  id: string;
+  name: string;
+  lastName: string;
+  portal: string;
+  role: "Admin" | "Ranger" | "Helper" | string;
+  isActive: boolean;
+};
