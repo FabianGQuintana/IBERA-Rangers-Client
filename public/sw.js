@@ -67,3 +67,19 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/manifest.webmanifest" || url.pathname === "/icon.svg" || url.pathname === "/favicon.ico")
     return event.respondWith(staleWhileRevalidate(request));
 });
+
+// Tapping a "new task" notification opens (or focuses) the app on "Mis tareas".
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        return open.navigate(`${self.location.origin}/#tasks`).catch(() => {});
+      }
+      return self.clients.openWindow("/#tasks");
+    })(),
+  );
+});

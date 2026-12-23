@@ -13,6 +13,8 @@ type Props = {
   pendingTasks: number | null;
   /** Task status changes waiting for signal */
   unsentTaskChanges: number;
+  /** Pending tasks the ranger has not opened yet */
+  newTasks: number;
   onNewReport: () => void;
   onTasks: () => void;
   onSync: () => void;
@@ -23,7 +25,7 @@ type Props = {
  * Vista 1 — Pantalla principal. Three giant buttons and nothing else competing for attention.
  * "Salir" is at the bottom, smaller and neutral, so it is not pressed by accident.
  */
-export function DashboardView({ user, pendingCount, pendingTasks, unsentTaskChanges, onNewReport, onTasks, onSync, onLogout }: Props) {
+export function DashboardView({ user, pendingCount, pendingTasks, unsentTaskChanges, newTasks, onNewReport, onTasks, onSync, onLogout }: Props) {
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   const syncLabel =
@@ -37,6 +39,7 @@ export function DashboardView({ user, pendingCount, pendingTasks, unsentTaskChan
     pendingTasks === null || pendingTasks === 0
       ? "Mis tareas"
       : `Mis tareas (${pendingTasks} ${pendingTasks === 1 ? "pendiente" : "pendientes"})`;
+  const newLabel = newTasks === 1 ? "¡Te asignaron 1 tarea nueva!" : `¡Te asignaron ${newTasks} tareas nuevas!`;
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col">
@@ -51,8 +54,17 @@ export function DashboardView({ user, pendingCount, pendingTasks, unsentTaskChan
           Nuevo reporte
         </BigButton>
 
-        <BigButton size="hero" variant="task" icon="📋" onClick={onTasks}>
+        <BigButton
+          size="hero"
+          variant="task"
+          icon={newTasks ? "🔔" : "📋"}
+          onClick={onTasks}
+          aria-label={newTasks ? `${tasksLabel}. ${newLabel}` : tasksLabel}
+        >
           {tasksLabel}
+          {newTasks ? (
+            <span className="mt-2 block rounded-xl bg-white px-3 py-1 text-[1.2rem] normal-case text-task">{newLabel}</span>
+          ) : null}
         </BigButton>
 
         <BigButton
