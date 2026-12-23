@@ -37,9 +37,10 @@ Reglas: **cero escritura obligatoria en el terreno** (solo el login, una vez, co
 | # | Pantalla | Qué hace |
 | --- | --- | --- |
 | 0 | **Login** | Email y contraseña, con botón para mostrar la contraseña. La sesión dura 12 h y queda en el teléfono. |
-| 1 | **Inicio** | "Hola, [Nombre]" y dos botones gigantes: 📸 **Nuevo reporte** (verde) y 🔄 **Sincronizar (N pendientes)** (azul). |
+| 1 | **Inicio** | "Hola, [Nombre]" y tres botones gigantes: 📸 **Nuevo reporte** (verde), 📋 **Mis tareas (N pendientes)** (violeta) y 🔄 **Sincronizar (N pendientes)** (azul). |
 | 2 | **Nuevo reporte** | 📷 **Tomar foto** (abre la cámara nativa) · "¿Qué encontraste?" con 4 botones (🗑️ Basura, 🛢️ Lixiviados, 🦌 Fauna herida, 🚧 Infraestructura) · Notas (opcional) · 💾 **Guardar reporte** fijo abajo. El GPS se toma solo al abrir la pantalla. |
 | 3 | **Sincronizar** | Lista de lo guardado ("Reporte: Basura – 15:30 hs") y 🚀 **Enviar todo al servidor**, con progreso y un ✓ gigante al terminar. |
+| 4 | **Mis tareas** | Las tareas que asignó el administrador (`GET /api/tasks/mine`): vencidas primero, con fecha límite, quién la asignó y si viene de un reporte. ✅ **Marcar como hecha** (también sin señal) y "Terminadas" plegadas abajo, con opción de volver a pendiente. |
 
 ## Stack
 
@@ -54,17 +55,17 @@ Reglas: **cero escritura obligatoria en el terreno** (solo el login, una vez, co
 app/                  layout, página única, manifest de la PWA, estilos y tokens
 components/
   RangerApp.tsx       decide qué pantalla mostrar (login / inicio / reporte / sincronizar)
-  views/              LoginView, DashboardView, NewReportView, SyncView
+  views/              LoginView, DashboardView, NewReportView, SyncView, TasksView
   ui/                 BigButton, Screen, TextField, Spinner, SuccessOverlay, ErrorBox, OfflineBanner
   pwa/                registro del service worker
-hooks/                useSession, useView (#hash), usePendingReports, useSilentLocation, useOnline
+hooks/                useSession, useView (#hash), usePendingReports, useTasks, useSilentLocation, useOnline
 lib/
   api/client.ts       fetch con token, errores de "sin señal" vs errores de la API
   session.ts          sesión en localStorage (sobrevive al vencimiento del token)
-  storage/            IndexedDB de reportes pendientes
+  storage/            IndexedDB de reportes pendientes y localStorage de tareas
   image/compress.ts   achica la foto en el teléfono
   data/categories.ts  las 4 categorías con los ids que siembra el backend
-services/             login y sincronización (bulk insert + fotos)
+services/             login, sincronización (bulk insert + fotos) y tareas
 types/                contratos con el backend
 public/sw.js          cache de la app para abrir sin señal
 ```
@@ -76,7 +77,8 @@ public/sw.js          cache de la app para abrir sin señal
 3. **El GPS se toma solo.** Al abrir "Nuevo reporte" se enciende el GPS (funciona sin datos móviles) y se queda con la lectura más precisa. Si al guardar todavía no respondió, espera hasta 15 segundos.
 4. **Sincronizar** manda todos los datos en un solo `POST /api/reports/sync`, que es idempotente por `clientId`: si la señal se corta a mitad de camino y se reintenta, no se duplica nada. Después sube cada foto con `POST /api/reports/{id}/photo`. Un reporte sale del teléfono recién cuando llegó su foto.
 5. **Si el token venció** (12 h), el ranger sigue reportando offline; al sincronizar se le pide el login ahí mismo, con el email ya cargado, sin perder nada.
-6. **Categorías offline:** usan los ids fijos que siembra el backend, así no hace falta descargarlas antes de salir.
+6. **Tareas offline:** la última lista bajada queda en el teléfono. Si el ranger marca una tarea sin señal, el cambio queda en cola (`ranger:task-changes`) y se manda solo (`PATCH /api/tasks/{id}/status`) apenas vuelve la señal.
+7. **Categorías offline:** usan los ids fijos que siembra el backend, así no hace falta descargarlas antes de salir.
 
 El navegador siempre llama a `/api/...` en el mismo dominio de la app y Next lo reenvía al backend (`next.config.ts` → `rewrites`), así que no hay que configurar CORS.
 
