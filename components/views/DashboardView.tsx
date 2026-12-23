@@ -9,16 +9,21 @@ type Props = {
   user: UserProfile;
   /** null while the phone's database is being read */
   pendingCount: number | null;
+  /** Assigned tasks still to do (from the phone). null if the list was never downloaded */
+  pendingTasks: number | null;
+  /** Task status changes waiting for signal */
+  unsentTaskChanges: number;
   onNewReport: () => void;
+  onTasks: () => void;
   onSync: () => void;
   onLogout: () => void;
 };
 
 /**
- * Vista 1 — Pantalla principal. Two giant buttons and nothing else competing for attention.
+ * Vista 1 — Pantalla principal. Three giant buttons and nothing else competing for attention.
  * "Salir" is at the bottom, smaller and neutral, so it is not pressed by accident.
  */
-export function DashboardView({ user, pendingCount, onNewReport, onSync, onLogout }: Props) {
+export function DashboardView({ user, pendingCount, pendingTasks, unsentTaskChanges, onNewReport, onTasks, onSync, onLogout }: Props) {
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   const syncLabel =
@@ -27,6 +32,11 @@ export function DashboardView({ user, pendingCount, onNewReport, onSync, onLogou
       : pendingCount === 0
         ? "Sincronizar (nada pendiente)"
         : `Sincronizar (${pendingCount} ${pendingCount === 1 ? "pendiente" : "pendientes"})`;
+
+  const tasksLabel =
+    pendingTasks === null || pendingTasks === 0
+      ? "Mis tareas"
+      : `Mis tareas (${pendingTasks} ${pendingTasks === 1 ? "pendiente" : "pendientes"})`;
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col">
@@ -39,6 +49,10 @@ export function DashboardView({ user, pendingCount, onNewReport, onSync, onLogou
       <main className="safe-bottom flex flex-1 flex-col gap-5 px-4 py-5">
         <BigButton size="hero" icon="📸" onClick={onNewReport}>
           Nuevo reporte
+        </BigButton>
+
+        <BigButton size="hero" variant="task" icon="📋" onClick={onTasks}>
+          {tasksLabel}
         </BigButton>
 
         <BigButton
@@ -55,8 +69,8 @@ export function DashboardView({ user, pendingCount, onNewReport, onSync, onLogou
           {confirmLogout ? (
             <div role="alertdialog" aria-labelledby="logout-question" className="flex flex-col gap-3 rounded-2xl border-[3px] border-danger p-4">
               <p id="logout-question" className="text-xl font-bold">
-                {pendingCount
-                  ? `¿Salir? Los ${pendingCount} reportes sin enviar quedan guardados en este teléfono.`
+                {pendingCount || unsentTaskChanges
+                  ? "¿Salir? Lo que no enviaste queda guardado en este teléfono."
                   : "¿Seguro que querés salir?"}
               </p>
               <BigButton variant="danger" icon="🚪" onClick={onLogout}>

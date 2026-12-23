@@ -1,10 +1,11 @@
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
-type Variant = "primary" | "sync" | "danger" | "neutral";
+type Variant = "primary" | "sync" | "task" | "danger" | "neutral";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-primary text-white active:bg-primary-press",
   sync: "bg-sync text-white active:bg-sync-press",
+  task: "bg-task text-white active:bg-task-press",
   danger: "bg-danger text-white active:bg-danger-press",
   neutral: "bg-surface text-fg border-[3px] border-fg active:bg-page",
 };
@@ -25,7 +26,7 @@ type Props = ComponentPropsWithRef<"button"> & {
 export function BigButton({ variant = "primary", icon, size = "large", className = "", children, ...rest }: Props) {
   const sizing =
     size === "hero"
-      ? "min-h-[34svh] flex-col gap-3 text-[1.9rem] rounded-3xl px-4 py-6"
+      ? "min-h-[24svh] flex-col gap-2 text-[1.9rem] rounded-3xl px-4 py-6"
       : "min-h-20 gap-3 text-[1.35rem] rounded-2xl px-5 py-4";
 
   return (
@@ -35,7 +36,7 @@ export function BigButton({ variant = "primary", icon, size = "large", className
       {...rest}
     >
       {icon ? (
-        <span aria-hidden="true" className={size === "hero" ? "text-[3.5rem] leading-none" : "text-[2rem] leading-none"}>
+        <span aria-hidden="true" className={size === "hero" ? "text-[3rem] leading-none" : "text-[2rem] leading-none"}>
           {icon}
         </span>
       ) : null}

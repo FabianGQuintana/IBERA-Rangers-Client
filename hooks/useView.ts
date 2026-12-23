@@ -2,9 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-export type View = "home" | "new-report" | "sync";
+export type View = "home" | "new-report" | "sync" | "tasks";
 
-const VIEWS: View[] = ["home", "new-report", "sync"];
+const VIEWS: View[] = ["home", "new-report", "sync", "tasks"];
 
 // true when the current screen was opened from the dashboard (so "back" returns to it)
 let openedInApp = false;
@@ -20,7 +20,7 @@ const subscribe = (cb: () => void) => {
 };
 
 /**
- * Which screen is open, kept in the URL hash (#new-report, #sync).
+ * Which screen is open, kept in the URL hash (#new-report, #sync, #tasks).
  * Using the hash means the phone's "back" button works as expected and the page is never reloaded.
  */
 export function useView() {
