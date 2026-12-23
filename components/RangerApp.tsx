@@ -13,6 +13,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { useOnline } from "@/hooks/useOnline";
 import { usePendingReports } from "@/hooks/usePendingReports";
 import { useSession } from "@/hooks/useSession";
+import { useNewTaskPolling, useUnseenTasks } from "@/hooks/useTaskAlerts";
 import { useTasks } from "@/hooks/useTasks";
 import { useView } from "@/hooks/useView";
 import { clearSession } from "@/lib/session";
@@ -39,6 +40,9 @@ export function RangerApp() {
   useEffect(() => {
     if (userId && online && tokenValid) sendPendingTaskChanges(userId).catch(() => {});
   }, [userId, online, tokenValid]);
+
+  // New tasks are announced (vibration + notification if allowed) while the app is open
+  useNewTaskPolling(userId, online && tokenValid && session?.user.role !== "Admin");
 
   // Until we read the phone's storage we do not know if there is a session: show a neutral splash.
   if (!hydrated) return <Splash />;
@@ -72,10 +76,11 @@ export function RangerApp() {
 }
 
 /** The dashboard plus the task counters, which are per user. */
-function Dashboard(props: Omit<Parameters<typeof DashboardView>[0], "pendingTasks" | "unsentTaskChanges">) {
+function Dashboard(props: Omit<Parameters<typeof DashboardView>[0], "pendingTasks" | "unsentTaskChanges" | "newTasks">) {
   const { tasks, unsent } = useTasks(props.user.id);
+  const unseen = useUnseenTasks(props.user.id, tasks);
   const pendingTasks = tasks ? tasks.filter((t) => t.status === "Pending").length : null;
-  return <DashboardView {...props} pendingTasks={pendingTasks} unsentTaskChanges={unsent.size} />;
+  return <DashboardView {...props} pendingTasks={pendingTasks} unsentTaskChanges={unsent.size} newTasks={unseen.length} />;
 }
 
 function Splash() {

@@ -10,6 +10,8 @@ import { TaskReportView } from "@/components/views/TaskReportView";
 import { useOnline } from "@/hooks/useOnline";
 import { useSession } from "@/hooks/useSession";
 import { useTasks } from "@/hooks/useTasks";
+import { useUnseenTasks } from "@/hooks/useTaskAlerts";
+import { askNotificationPermission, markTasksSeen, notificationPermission } from "@/services/task-alerts";
 import type { RangerTask, TaskStatus } from "@/types/task";
 
 type Props = { userId: string; onDone: () => void };
@@ -27,6 +29,23 @@ export function TasksView({ userId, onDone }: Props) {
   const [showFinished, setShowFinished] = useState(false);
   const [openReport, setOpenReport] = useState<RangerTask | null>(null);
   const autoRefreshed = useRef(false);
+  const unseen = useUnseenTasks(userId, tasks);
+  // "Nueva" stays on the cards while the screen is open; they count as seen when the ranger leaves
+  const [newIds] = useState(() => new Set(unseen));
+  const tasksRef = useRef(tasks);
+  const [permission, setPermission] = useState(notificationPermission);
+
+  useEffect(() => {
+    tasksRef.current = tasks;
+    unseen.forEach((id) => newIds.add(id));
+  }, [tasks, unseen, newIds]);
+
+  useEffect(
+    () => () => {
+      if (tasksRef.current) markTasksSeen(userId, tasksRef.current);
+    },
+    [userId],
+  );
 
   // Fresh list every time the screen opens with signal and a valid session
   useEffect(() => {
@@ -80,6 +99,16 @@ export function TasksView({ userId, onDone }: Props) {
 
       <ErrorBox message={error} />
 
+      {permission === "default" ? (
+        <button
+          type="button"
+          onClick={async () => setPermission(await askNotificationPermission())}
+          className="min-h-16 w-full rounded-2xl border-[3px] border-task bg-surface px-4 text-left text-lg font-bold text-task active:bg-page"
+        >
+          <span aria-hidden="true">🔔 </span>Avisarme cuando me asignen una tarea
+        </button>
+      ) : null}
+
       {tasks === null ? (
         loading ? (
           <Spinner label="Buscando tus tareas…" />
@@ -95,7 +124,7 @@ export function TasksView({ userId, onDone }: Props) {
           </p>
           <ul className="flex flex-col gap-4">
             {pending.map((t) => (
-              <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
+              <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} isNew={newIds.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
             ))}
           </ul>
         </>
@@ -115,7 +144,7 @@ export function TasksView({ userId, onDone }: Props) {
           {showFinished ? (
             <ul className="flex flex-col gap-4">
               {finished.map((t) => (
-                <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
+                <TaskCard key={t.id} task={t} unsent={unsent.has(t.id)} isNew={newIds.has(t.id)} onChange={setStatus} onOpenReport={setOpenReport} />
               ))}
             </ul>
           ) : null}
@@ -128,11 +157,13 @@ export function TasksView({ userId, onDone }: Props) {
 function TaskCard({
   task,
   unsent,
+  isNew,
   onChange,
   onOpenReport,
 }: {
   task: RangerTask;
   unsent: boolean;
+  isNew: boolean;
   onChange: (id: string, status: TaskStatus) => void;
   onOpenReport: (task: RangerTask) => void;
 }) {
@@ -147,6 +178,9 @@ function TaskCard({
       }`}
     >
       <div className="flex flex-col gap-1">
+        {isNew && isPending ? (
+          <span className="self-start rounded-lg bg-task px-2 py-0.5 text-base font-bold uppercase text-white">🔔 Nueva</span>
+        ) : null}
         <p className="text-[1.35rem] font-extrabold leading-snug">
           {task.status === "Done" ? <span aria-hidden="true">✅ </span> : null}
           {task.status === "Canceled" ? <span aria-hidden="true">🚫 </span> : null}
