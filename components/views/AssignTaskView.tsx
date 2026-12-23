@@ -144,7 +144,7 @@ export function AssignTaskView({ onDone }: Props) {
                 </span>
                 <span className="text-lg text-mute">
                   {s.role === "Helper" ? "Apoyo" : "Ranger"}
-                  {s.portal ? ` · Portal ${s.portal}` : ""}
+                  {s.portal ? ` · Portal ${s.portal.replace(/([a-z])([A-Z])/g, "$1 $2")}` : ""}
                 </span>
               </Choice>
             ))
